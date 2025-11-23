@@ -1,10 +1,10 @@
 /**
  * Formats a number as Indian Rupee (INR).
- * @param {number} amount - The amount to format
- * @returns {string} - Formatted currency string (e.g., ₹1,234.56)
+ * @param amount - The amount to format
+ * @returns Formatted currency string (e.g., ₹1,234.56)
  */
-export const formatCurrency = (amount) => {
-    const value = parseFloat(amount) || 0;
+export const formatCurrency = (amount: number | string): string => {
+    const value = parseFloat(amount.toString()) || 0;
     return new Intl.NumberFormat('en-IN', {
         style: 'currency',
         currency: 'INR',
@@ -15,10 +15,10 @@ export const formatCurrency = (amount) => {
 
 /**
  * Formats a large number with suffixes (K, M, Cr).
- * @param {number} num 
- * @returns {string}
+ * @param num - Number to format
+ * @returns Formatted compact number string
  */
-export const formatCompactNumber = (num) => {
+export const formatCompactNumber = (num: number): string => {
     return new Intl.NumberFormat('en-IN', {
         notation: "compact",
         compactDisplay: "short"

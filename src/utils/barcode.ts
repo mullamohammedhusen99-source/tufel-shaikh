@@ -1,4 +1,4 @@
-export const generateBarcode = (category, variant) => {
+export const generateBarcode = (category?: string, variant?: string): string => {
     const prefix = category ? category.substring(0, 3).toUpperCase() : 'GEN';
     const varCode = variant ? variant.substring(0, 3).toUpperCase() : 'STD';
     const timestamp = Date.now().toString().slice(-6);

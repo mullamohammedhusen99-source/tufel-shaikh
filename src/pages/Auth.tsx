@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,7 +22,6 @@ const Auth = () => {
   const [fullName, setFullName] = useState("");
   const [businessType, setBusinessType] = useState<string>("");
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,7 +52,7 @@ const Auth = () => {
           email,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/`,
+            emailRedirectTo: `${window.location.origin}/auth`,
             data: {
               full_name: fullName,
               business_type: businessType,
@@ -66,85 +64,48 @@ const Auth = () => {
 
         toast.success("Account created! Please check your email to verify.");
         setIsSignUp(false);
+        setLoading(false);
       } else {
-        toast.info("Starting sign in...");
-        console.log("Starting sign in...");
+        console.log("🔐 Starting sign in...");
 
-        // Create a promise that resolves when auth state changes to SIGNED_IN
-        let authSubscription: any = null;
-        const signInSuccessPromise = new Promise<void>((resolve, reject) => {
-          const timeout = setTimeout(() => {
-            authSubscription?.unsubscribe();
-            reject(new Error("Request timed out"));
-          }, 30000); // Increased timeout to 30s
-
-          authSubscription = supabase.auth.onAuthStateChange((event, session) => {
-            if (event === 'SIGNED_IN' && session) {
-              console.log("Auth state change detected: SIGNED_IN");
-              clearTimeout(timeout);
-              authSubscription?.unsubscribe();
-              resolve();
-            }
-          });
-        });
-
-        // Initiate sign in (don't await the result, as it may hang)
-        supabase.auth.signInWithPassword({
+        const { data: authData, error } = await supabase.auth.signInWithPassword({
           email,
           password,
-        }).catch(err => {
-          // Log but don't throw - we rely on state change listener
-          console.error("signInWithPassword error:", err);
         });
 
-        // Wait for either SIGNED_IN event or timeout
-        await signInSuccessPromise;
+        if (error) {
+          throw error;
+        }
 
-        toast.info("Sign in successful. Checking account...");
+        console.log("✅ Sign in successful, checking subscription...");
+        toast.success("Sign in successful.");
 
-        // Check if user has active license
-        console.log("Checking session...");
-        const { data: { session } } = await supabase.auth.getSession();
-        console.log("Session:", session);
+        // Check if user has an active subscription/license
+        if (authData.user) {
+          const { data: license, error: licenseError } = await supabase
+            .from("licenses")
+            .select("*")
+            .eq("user_id", authData.user.id)
+            .eq("status", "active")
+            .gte("expires_at", new Date().toISOString())
+            .maybeSingle();
 
-        if (session) {
-          console.log("Checking license...");
-          // Wrap license check in try/catch to prevent blocking
-          try {
-            const { data: license, error: licenseError } = await supabase
-              .from("licenses")
-              .select("*")
-              .eq("user_id", session.user.id)
-              .eq("status", "active")
-              .gte("expires_at", new Date().toISOString())
-              .single();
+          console.log("📊 License check result:", { license, licenseError });
 
-            console.log("License result:", { license, licenseError });
+          // Determine redirect path
+          const redirectPath = (license && !licenseError) ? "/dashboard" : "/subscription";
 
-            if (license) {
-              console.log("License found, navigating to dashboard...");
-              toast.success("Welcome back!");
-              navigate("/dashboard");
-            } else {
-              console.log("No license found, navigating to subscription...");
-              toast.success("Welcome! Please complete your subscription.");
-              navigate("/subscription");
-            }
-          } catch (err) {
-            console.error("License check error:", err);
-            // If license check fails (e.g. table missing), let them in or send to subscription?
-            // For now, send to dashboard to avoid blocking valid users if table is missing
-            console.log("License check failed, defaulting to dashboard access");
-            toast.success("Welcome back!");
-            navigate("/dashboard");
-          }
+          console.log(`🚀 Redirecting to: ${redirectPath}`);
+
+          // Use window.location for reliable redirect
+          window.location.href = redirectPath;
+        } else {
+          setLoading(false);
         }
       }
     } catch (error: any) {
-      console.error("Auth error:", error);
+      console.error("❌ Auth error:", error);
       toast.error(error.message || "Authentication failed");
-    } finally {
-      console.log("Auth finally block, setting loading false");
       setLoading(false);
     }
   };

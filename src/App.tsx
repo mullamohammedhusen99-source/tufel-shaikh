@@ -8,6 +8,7 @@ import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Subscription from "./pages/Subscription";
 import Dashboard from "./pages/Dashboard";
+import DemoDashboard from "./pages/DemoDashboard";
 import Invoices from "./pages/dashboard/Invoices";
 import InvoiceCreate from "./pages/dashboard/InvoiceCreate";
 import Customers from "./pages/dashboard/Customers";
@@ -45,6 +46,7 @@ const App = () => (
           {/* Public routes */}
           <Route path="/" element={<Index />} />
           <Route path="/auth" element={<Auth />} />
+          <Route path="/demo/*" element={<DemoDashboard />} />
           <Route path="/subscription" element={<Subscription />} />
 
           {/* Main dashboard - redirects based on business type */}

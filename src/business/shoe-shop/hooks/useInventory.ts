@@ -3,15 +3,49 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { generateBarcode } from '@/utils/barcode';
 
+interface Product {
+    id: string;
+    user_id: string;
+    name: string;
+    category?: string;
+    brand?: string;
+    size?: string;
+    color?: string;
+    price: number;
+    stock_quantity: number;
+    reorder_level: number;
+    barcode?: string;
+    sku?: string;
+    unit?: string;
+    created_at?: string;
+    updated_at?: string;
+}
+
+interface InventoryItem extends Product {
+    stock: number;
+    quantity: number;
+    minStock: number;
+}
+
+interface UseInventoryReturn {
+    inventory: InventoryItem[];
+    loading: boolean;
+    error: string | null;
+    addItem: (item: Partial<InventoryItem>) => Promise<Product | undefined>;
+    updateItem: (id: string, updates: Partial<InventoryItem>) => Promise<void>;
+    deleteItem: (id: string) => Promise<void>;
+    getLowStockItems: () => InventoryItem[];
+}
+
 /**
  * useInventory - Hook to manage shoe shop inventory from Supabase products table
  * Filters products by user_id to show only the current user's inventory
  */
-export const useInventory = () => {
+export const useInventory = (): UseInventoryReturn => {
     const { user } = useAuth();
-    const [inventory, setInventory] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const [inventory, setInventory] = useState<InventoryItem[]>([]);
+    const [loading, setLoading] = useState<boolean>(true);
+    const [error, setError] = useState<string | null>(null);
 
     // Fetch inventory from Supabase
     useEffect(() => {
@@ -35,25 +69,16 @@ export const useInventory = () => {
                 }
 
                 // Map database fields to expected component structure
-                const mappedInventory = (data || []).map(item => ({
-                    id: item.id,
-                    name: item.name,
-                    category: item.category || 'GENERAL',
-                    brand: item.brand || '',
-                    size: item.size || '',
-                    color: item.color || '',
-                    price: item.price || 0,
+                const mappedInventory: InventoryItem[] = (data || []).map(item => ({
+                    ...item,
                     stock: item.stock_quantity || 0,
-                    quantity: item.stock_quantity || 0, // Alias for compatibility
-                    barcode: item.barcode || item.sku,
+                    quantity: item.stock_quantity || 0,
                     minStock: item.reorder_level || 5,
-                    reorderLevel: item.reorder_level || 5,
-                    ...item // Include all other fields
                 }));
 
                 setInventory(mappedInventory);
                 setError(null);
-            } catch (err) {
+            } catch (err: any) {
                 console.error('Error fetching inventory:', err);
                 setError(err.message);
             } finally {
@@ -86,20 +111,20 @@ export const useInventory = () => {
     }, [user]);
 
     // Add new inventory item
-    const addItem = async (item) => {
+    const addItem = async (item: Partial<InventoryItem>): Promise<Product | undefined> => {
         if (!user) {
             throw new Error('User not authenticated');
         }
 
         try {
-            const newItem = {
+            const newItem: Partial<Product> = {
                 user_id: user.id,
-                name: item.name,
+                name: item.name || '',
                 category: item.category,
                 brand: item.brand || null,
                 size: item.size || null,
                 color: item.color || null,
-                price: item.price,
+                price: item.price || 0,
                 stock_quantity: item.stock || item.quantity || 0,
                 reorder_level: item.minStock || item.reorderLevel || 5,
                 barcode: item.barcode || generateBarcode(item.category, item.name),
@@ -117,21 +142,21 @@ export const useInventory = () => {
                 throw insertError;
             }
 
-            return data;
-        } catch (err) {
+            return data as Product;
+        } catch (err: any) {
             console.error('Error adding item:', err);
             throw err;
         }
     };
 
     // Update inventory item
-    const updateItem = async (id, updates) => {
+    const updateItem = async (id: string, updates: Partial<InventoryItem>): Promise<void> => {
         if (!user) {
             throw new Error('User not authenticated');
         }
 
         try {
-            const updateData = {
+            const updateData: Partial<Product> = {
                 name: updates.name,
                 category: updates.category,
                 brand: updates.brand,
@@ -145,9 +170,11 @@ export const useInventory = () => {
             };
 
             // Remove undefined values
-            Object.keys(updateData).forEach(key =>
-                updateData[key] === undefined && delete updateData[key]
-            );
+            Object.keys(updateData).forEach(key => {
+                if (updateData[key as keyof Product] === undefined) {
+                    delete updateData[key as keyof Product];
+                }
+            });
 
             const { error: updateError } = await supabase
                 .from('products')
@@ -158,14 +185,14 @@ export const useInventory = () => {
             if (updateError) {
                 throw updateError;
             }
-        } catch (err) {
+        } catch (err: any) {
             console.error('Error updating item:', err);
             throw err;
         }
     };
 
     // Delete inventory item
-    const deleteItem = async (id) => {
+    const deleteItem = async (id: string): Promise<void> => {
         if (!user) {
             throw new Error('User not authenticated');
         }
@@ -180,14 +207,14 @@ export const useInventory = () => {
             if (deleteError) {
                 throw deleteError;
             }
-        } catch (err) {
+        } catch (err: any) {
             console.error('Error deleting item:', err);
             throw err;
         }
     };
 
     // Get items with low stock
-    const getLowStockItems = () => {
+    const getLowStockItems = (): InventoryItem[] => {
         return inventory.filter(item =>
             item.stock <= (item.minStock || item.reorderLevel || 5)
         );

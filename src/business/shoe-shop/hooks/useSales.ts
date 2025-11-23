@@ -3,18 +3,64 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { calculateGST } from '@/utils/gst';
 
+interface CartItem {
+    id: string;
+    name: string;
+    price: number;
+    quantity: number;
+    [key: string]: any;
+}
+
+interface Customer {
+    id: string;
+    name: string;
+    phone?: string;
+    [key: string]: any;
+}
+
+interface PaymentDetails {
+    transactionId?: string;
+    notes?: string;
+}
+
+interface SaleResult {
+    success: boolean;
+    invoiceId: string;
+    invoiceNumber: string;
+    invoice: any;
+}
+
+interface Totals {
+    subtotal: number;
+    gstAmount: number;
+    total: number;
+}
+
+interface UseSalesReturn {
+    cart: CartItem[];
+    customer: Customer | null;
+    processing: boolean;
+    setCustomer: (customer: Customer | null) => void;
+    addToCart: (product: any) => void;
+    removeFromCart: (productId: string) => void;
+    updateQuantity: (productId: string, quantity: number) => void;
+    clearCart: () => void;
+    calculateTotals: () => Totals;
+    processSale: (paymentMethod: string, paymentDetails?: PaymentDetails) => Promise<SaleResult>;
+}
+
 /**
  * useSales - Hook to manage sales/POS operations using Supabase invoices tables
  * Creates invoices, invoice_items, and invoice_payments in the database
  */
-export const useSales = () => {
+export const useSales = (): UseSalesReturn => {
     const { user } = useAuth();
-    const [cart, setCart] = useState([]);
-    const [customer, setCustomer] = useState(null);
-    const [processing, setProcessing] = useState(false);
+    const [cart, setCart] = useState<CartItem[]>([]);
+    const [customer, setCustomer] = useState<Customer | null>(null);
+    const [processing, setProcessing] = useState<boolean>(false);
 
     // Add product to cart
-    const addToCart = (product) => {
+    const addToCart = (product: any): void => {
         setCart(prev => {
             const existing = prev.find(item => item.id === product.id);
             if (existing) {
@@ -27,12 +73,12 @@ export const useSales = () => {
     };
 
     // Remove product from cart
-    const removeFromCart = (productId) => {
+    const removeFromCart = (productId: string): void => {
         setCart(prev => prev.filter(item => item.id !== productId));
     };
 
     // Update product quantity in cart
-    const updateQuantity = (productId, quantity) => {
+    const updateQuantity = (productId: string, quantity: number): void => {
         if (quantity <= 0) {
             removeFromCart(productId);
             return;
@@ -43,20 +89,20 @@ export const useSales = () => {
     };
 
     // Clear cart and customer
-    const clearCart = () => {
+    const clearCart = (): void => {
         setCart([]);
         setCustomer(null);
     };
 
     // Calculate cart totals
-    const calculateTotals = () => {
+    const calculateTotals = (): Totals => {
         const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-        const { gstAmount, totalPrice } = calculateGST(subtotal, 18); // 18% GST
-        return { subtotal, gstAmount, total: totalPrice };
+        const { gstAmount, totalAmount } = calculateGST(subtotal, 18); // 18% GST
+        return { subtotal, gstAmount, total: totalAmount };
     };
 
     // Process sale and create invoice in Supabase
-    const processSale = async (paymentMethod, paymentDetails = {}) => {
+    const processSale = async (paymentMethod: string, paymentDetails: PaymentDetails = {}): Promise<SaleResult> => {
         if (!user) {
             throw new Error('User not authenticated');
         }
@@ -141,17 +187,23 @@ export const useSales = () => {
 
             // 4. Update product stock quantities
             for (const item of cart) {
-                const { error: stockError } = await supabase
+                const { data: product } = await supabase
                     .from('products')
-                    .update({
-                        stock_quantity: supabase.raw(`stock_quantity - ${item.quantity}`)
-                    })
+                    .select('stock_quantity')
                     .eq('id', item.id)
-                    .eq('user_id', user.id);
+                    .single();
 
-                if (stockError) {
-                    console.error('Error updating stock for product:', item.id, stockError);
-                    // Continue even if stock update fails - we can manually adjust later
+                if (product) {
+                    const newStock = (product.stock_quantity || 0) - item.quantity;
+                    const { error: stockError } = await supabase
+                        .from('products')
+                        .update({ stock_quantity: Math.max(0, newStock) })
+                        .eq('id', item.id)
+                        .eq('user_id', user.id);
+
+                    if (stockError) {
+                        console.error('Error updating stock for product:', item.id, stockError);
+                    }
                 }
             }
 
@@ -165,7 +217,7 @@ export const useSales = () => {
                 invoice
             };
 
-        } catch (err) {
+        } catch (err: any) {
             console.error('Error processing sale:', err);
             throw err;
         } finally {

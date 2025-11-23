@@ -8,7 +8,7 @@ const Hero = () => {
     <section className="relative pt-32 pb-20 px-6 overflow-hidden">
       {/* Background gradient */}
       <div className="absolute inset-0 bg-gradient-hero opacity-5 -z-10" />
-      
+
       <div className="max-w-7xl mx-auto">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           {/* Left content */}
@@ -17,20 +17,20 @@ const Hero = () => {
               <Sparkles className="w-4 h-4 text-primary" />
               <span className="text-sm font-medium text-primary">AI-Powered Billing</span>
             </div>
-            
+
             <h1 className="text-5xl lg:text-6xl font-bold leading-tight">
               Smart Billing for{" "}
               <span className="bg-gradient-hero bg-clip-text text-transparent">
                 Modern India
               </span>
             </h1>
-            
+
             <p className="text-xl text-muted-foreground leading-relaxed">
-              Pavilo combines cutting-edge AI with traditional Indian business practices. 
-              From Khata Book to smart invoicing, manage your business with voice commands 
+              Pavilo combines cutting-edge AI with traditional Indian business practices.
+              From Khata Book to smart invoicing, manage your business with voice commands
               and intelligent automation.
             </p>
-            
+
             <div className="flex flex-col sm:flex-row gap-4">
               <Link to="/auth">
                 <Button size="lg" className="bg-gradient-hero text-lg px-8 shadow-medium hover:shadow-large transition-all">
@@ -38,11 +38,13 @@ const Hero = () => {
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </Button>
               </Link>
-              <Button size="lg" variant="outline" className="text-lg px-8">
-                Watch Demo
-              </Button>
+              <Link to="/demo">
+                <Button size="lg" variant="outline" className="text-lg px-8">
+                  Watch Demo
+                </Button>
+              </Link>
             </div>
-            
+
             <div className="flex items-center gap-8 pt-4">
               <div>
                 <p className="text-3xl font-bold text-foreground">10,000+</p>
@@ -60,13 +62,13 @@ const Hero = () => {
               </div>
             </div>
           </div>
-          
+
           {/* Right image */}
           <div className="relative">
             <div className="absolute inset-0 bg-gradient-hero opacity-20 blur-3xl rounded-full" />
-            <img 
-              src={heroDashboard} 
-              alt="Pavilo Dashboard" 
+            <img
+              src={heroDashboard}
+              alt="Pavilo Dashboard"
               className="relative rounded-2xl shadow-large border border-border"
             />
           </div>

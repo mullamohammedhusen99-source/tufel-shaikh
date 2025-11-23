@@ -65,16 +65,18 @@ const Subscription = () => {
     }
 
     // Check if user has active license
-    const { data: license } = await supabase
+    const { data: license, error } = await supabase
       .from("licenses")
       .select("*")
       .eq("user_id", session.user.id)
       .eq("status", "active")
       .gte("expires_at", new Date().toISOString())
-      .single();
+      .maybeSingle();
 
-    if (license) {
-      navigate("/dashboard");
+    // If user has active license, redirect to dashboard
+    // maybeSingle() returns null if no rows, doesn't throw error
+    if (license && !error) {
+      navigate("/dashboard", { replace: true });
     }
   };
 
@@ -273,11 +275,11 @@ const Subscription = () => {
                   Please submit a new payment with correct details or contact support for assistance.
                 </p>
               </div>
-              <Button 
+              <Button
                 onClick={() => {
                   setPaymentStatus(null);
                   fetchPlans();
-                }} 
+                }}
                 className="w-full"
               >
                 Try Again
@@ -312,11 +314,10 @@ const Subscription = () => {
           {plans.map((plan) => (
             <Card
               key={plan.id}
-              className={`cursor-pointer transition-all ${
-                selectedPlan?.id === plan.id
+              className={`cursor-pointer transition-all ${selectedPlan?.id === plan.id
                   ? "border-2 border-primary shadow-lg scale-105"
                   : "border-border hover:border-primary/50"
-              }`}
+                }`}
               onClick={() => setSelectedPlan(plan)}
             >
               <CardHeader>

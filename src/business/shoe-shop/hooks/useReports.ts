@@ -1,11 +1,26 @@
 import { useState, useEffect } from 'react';
 
-export const useReports = () => {
-    const [salesData, setSalesData] = useState([]);
+interface SalesDataPoint {
+    name: string;
+    sales: number;
+}
+
+interface TopSellingItem {
+    name: string;
+    quantity: number;
+}
+
+interface UseReportsReturn {
+    salesData: SalesDataPoint[];
+    getTopSellingItems: () => TopSellingItem[];
+}
+
+export const useReports = (): UseReportsReturn => {
+    const [salesData, setSalesData] = useState<SalesDataPoint[]>([]);
 
     useEffect(() => {
         // Mock data for charts
-        const data = [
+        const data: SalesDataPoint[] = [
             { name: 'Mon', sales: 4000 },
             { name: 'Tue', sales: 3000 },
             { name: 'Wed', sales: 2000 },
@@ -17,7 +32,7 @@ export const useReports = () => {
         setSalesData(data);
     }, []);
 
-    const getTopSellingItems = () => {
+    const getTopSellingItems = (): TopSellingItem[] => {
         return [
             { name: 'Nike Air Max', quantity: 45 },
             { name: 'Adidas Ultraboost', quantity: 32 },

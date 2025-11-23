@@ -12,13 +12,14 @@ interface ProtectedRouteProps {
  * ProtectedRoute - Wrapper component that protects routes based on:
  * - Authentication status
  * - Business type matching
+ * - Subscription (active license) status
  */
 const ProtectedRoute = ({
     children,
     allowedBusinessTypes,
     requireAuth = true
 }: ProtectedRouteProps) => {
-    const { user, businessType, loading } = useAuth();
+    const { user, businessType, subscriptionActive, loading } = useAuth();
 
     // Show loading state while fetching auth data
     if (loading) {
@@ -35,6 +36,11 @@ const ProtectedRoute = ({
     // Check authentication
     if (requireAuth && !user) {
         return <Navigate to="/auth" replace />;
+    }
+
+    // Check subscription active status
+    if (requireAuth && !subscriptionActive) {
+        return <Navigate to="/subscription" replace />;
     }
 
     // Check business type if specified
